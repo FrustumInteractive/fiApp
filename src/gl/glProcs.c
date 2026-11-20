@@ -102,6 +102,11 @@ PFNGLCULLFACEPROC glCullFace;
 PFNGLFRONTFACEPROC glFrontFace;
 PFNGLBLENDFUNCPROC glBlendFunc;
 PFNGLDEPTHFUNCPROC glDepthFunc;
+PFNGLGETFLOATVPROC glGetFloatv;
+PFNGLGETBOOLEANVPROC glGetBooleanv;
+PFNGLISENABLEDPROC glIsEnabled;
+PFNGLCOLORMASKPROC glColorMask;
+PFNGLCLEARDEPTHPROC glClearDepth;
 PFNGLDEPTHMASKPROC glDepthMask;
 
 PFNGLREADPIXELSPROC glReadPixels;
@@ -403,6 +408,11 @@ void initGL10Funcs()
 	glFrontFace = (PFNGLFRONTFACEPROC)getProcAddress("glFrontFace");
 	glBlendFunc = (PFNGLBLENDFUNCPROC)getProcAddress("glBlendFunc");
 	glDepthFunc = (PFNGLDEPTHFUNCPROC)getProcAddress("glDepthFunc");
+	glGetFloatv = (PFNGLGETFLOATVPROC)getProcAddress("glGetFloatv");
+	glGetBooleanv = (PFNGLGETBOOLEANVPROC)getProcAddress("glGetBooleanv");
+	glIsEnabled = (PFNGLISENABLEDPROC)getProcAddress("glIsEnabled");
+	glColorMask = (PFNGLCOLORMASKPROC)getProcAddress("glColorMask");
+	glClearDepth = (PFNGLCLEARDEPTHPROC)getProcAddress("glClearDepth");
 	glDepthMask = (PFNGLDEPTHMASKPROC)getProcAddress("glDepthMask");
 	
 	glReadPixels = (PFNGLREADPIXELSPROC)getProcAddress("glReadPixels");

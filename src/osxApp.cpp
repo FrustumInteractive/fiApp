@@ -96,6 +96,8 @@ OSXApp::~OSXApp()
 {
 }
 
+extern "C" void CWSetTitleC(const char *);
+
 void OSXApp::createWindow(const char *title, int x, int y, int width, int height, bool fullscreen)
 {
 	m_xpos = x;
@@ -141,6 +143,12 @@ void OSXApp::createWindow(const char *title, int x, int y, int width, int height
 	m_height = height*m_scaleFactor; // application->event coordinate normalization uses scale factor
 #endif
 
+	CWSetTitleC(title);
+	if (fullscreen)
+	{
+		m_bFullscreen = false;
+		setFullscreen(true);
+	}
 	// get display res
 	CWGetScreenSize(m_screenWidth, m_screenHeight);
 
@@ -365,4 +373,12 @@ void OSXApp::warpMouseCursorPositionInWindow(float x, float y)
 void OSXApp::swapBuffers()
 {
 	CWSwapBuffers();
+}
+
+extern "C" void CWSetFullscreenC(int);
+bool OSXApp::setFullscreen(bool enabled)
+{
+	CWSetFullscreenC(enabled ? 1 : 0);
+	m_bFullscreen = enabled;
+	return true;
 }

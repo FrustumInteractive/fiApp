@@ -9,6 +9,7 @@ LIBDIR=-L$(TOPDIR)/lib
 C_FILES=
 CXX_FILES=\
 	application.cpp \
+	dialog.cpp \
 	oglApp.cpp \
 	console.cpp \
 	fileIO.cpp \
@@ -98,3 +99,9 @@ POSTBUILDCLEAN:=
 CXXFLAGS_OSX:= -DGL_SILENCE_DEPRECATION
 
 include $(TOPDIR)/templates/Makefile_include_static_lib
+
+# Window/event interfaces are shared by every platform backend.
+$(OBJECTS): $(wildcard include/fi/app/*.h)
+
+# Mouse events without an explicit pointer ID use the initialized default ID.
+$(patsubst %.cpp,$(OBJDIR)/%.o,$(CXX_FILES) $(CXX_FILES_OSX) $(CXX_FILES_WIN) $(CXX_FILES_LINUX)): include/fi/app/event.h

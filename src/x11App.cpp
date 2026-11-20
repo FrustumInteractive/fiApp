@@ -518,3 +518,21 @@ void X11App::swapBuffers()
 {
 	glXSwapBuffers(m_display, m_window);
 }
+
+bool X11App::setFullscreen(bool enabled)
+{
+	if (!m_display || !m_window)
+		return false;
+	XEvent event{};
+	event.type = ClientMessage;
+	event.xclient.window = m_window;
+	event.xclient.message_type = XInternAtom(m_display, "_NET_WM_STATE", False);
+	event.xclient.format = 32;
+	event.xclient.data.l[0] = enabled ? 1 : 0;
+	event.xclient.data.l[1] = XInternAtom(m_display, "_NET_WM_STATE_FULLSCREEN", False);
+	event.xclient.data.l[3] = 1;
+	XSendEvent(m_display, m_rootWindow, False, SubstructureRedirectMask | SubstructureNotifyMask, &event);
+	XFlush(m_display);
+	m_bFullscreen = enabled;
+	return true;
+}

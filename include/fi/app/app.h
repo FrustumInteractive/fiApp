@@ -57,6 +57,8 @@ public:
 					unsigned int mask ){}
 					
 	virtual void destroyWindow() {}
+	virtual bool setFullscreen(bool enabled) { (void)enabled; return false; }
+	bool isFullscreen() const { return m_bFullscreen; }
 
 	virtual void mainloop() {}
 

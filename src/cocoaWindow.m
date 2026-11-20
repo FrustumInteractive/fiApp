@@ -21,6 +21,12 @@
 static int mouseLb=0, mouseMb=0, mouseRb=0;
 
 static bool gQuitFlag = false;
+static int (*gCloseRequestHandler)(void) = NULL;
+
+void CWSetCloseRequestHandlerC(int (*handler)(void))
+{
+	gCloseRequestHandler = handler;
+}
 static bool gSwapFinishConfigured = false;
 static bool gForceFinishBeforeSwap = false;
 static bool gGLFinishResolved = false;
@@ -166,6 +172,11 @@ static CWLiveResizeDrawCallback gLiveResizeDrawCallback = 0;
 
 @implementation CWMacDelegate
 
+- (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)sender
+{
+	return gCloseRequestHandler && !gCloseRequestHandler() ? NSTerminateCancel : NSTerminateNow;
+}
+
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender {
 	return NO;
 }
@@ -200,6 +211,12 @@ static CWWindow *cwWnd=nil;
 static CWView *cwView=nil;
 
 @implementation CWWindow
+
+- (void)performClose:(id)sender
+{
+	if (!gCloseRequestHandler || gCloseRequestHandler())
+		[super performClose:sender];
+}
 
 - (id) initWithContentRect: (NSRect)rect
 				styleMask:(NSWindowStyleMask)wndStyle
@@ -1073,7 +1090,7 @@ void CWWaitForDisplayRefreshC(void)
 void CWSetVSyncC(int enabled)
 {
 #if FI_GFX_METAL
-	(void)enabled;
+	cwMetalLayer.displaySyncEnabled = enabled != 0;
 #else
 	[[cwView openGLContext] makeCurrentContext];
 	GLint swapInterval = enabled ? 1 : 0;
@@ -1201,3 +1218,50 @@ void CWWarpMouseCursorPositionInWindowC(unsigned x, unsigned y)
 void* CWGetMetalLayerC(void) { return (void*)cwMetalLayer; }
 void* CWGetNativeViewC(void) { return (void*)cwView; }
 #endif
+
+// Native services used by game-style applications without a widget toolkit.
+char *CWOpenFileDialogC(const char *title)
+{
+	NSOpenPanel *panel = [NSOpenPanel openPanel];
+	[panel setTitle:[NSString stringWithUTF8String:title]];
+	[panel setCanChooseFiles:YES];
+	[panel setCanChooseDirectories:NO];
+	[panel setAllowsMultipleSelection:NO];
+	if ([panel runModal] != NSModalResponseOK)
+		return NULL;
+	return strdup([[[panel URL] path] UTF8String]);
+}
+char *CWSaveFileDialogC(const char *title, const char *suggestedPath)
+{
+	NSSavePanel *panel = [NSSavePanel savePanel];
+	[panel setTitle:[NSString stringWithUTF8String:title]];
+	NSString *path = [NSString stringWithUTF8String:suggestedPath];
+	[panel setNameFieldStringValue:[path lastPathComponent]];
+	if ([path isAbsolutePath])
+		[panel setDirectoryURL:[NSURL fileURLWithPath:[path stringByDeletingLastPathComponent]]];
+	if ([panel runModal] != NSModalResponseOK)
+		return NULL;
+	return strdup([[[panel URL] path] UTF8String]);
+}
+
+void CWShowMessageC(const char *title, const char *message)
+{
+	NSAlert *alert = [[NSAlert alloc] init];
+	[alert setMessageText:[NSString stringWithUTF8String:title]];
+	[alert setInformativeText:[NSString stringWithUTF8String:message]];
+	[alert addButtonWithTitle:@"OK"];
+	[alert runModal];
+#ifndef ARC
+	[alert release];
+#endif
+}
+void CWSetFullscreenC(int enabled)
+{
+	const BOOL fullscreen = ([cwWnd styleMask] & NSWindowStyleMaskFullScreen) != 0;
+	if (fullscreen != (enabled != 0))
+		[cwWnd toggleFullScreen:nil];
+}
+void CWSetTitleC(const char *title)
+{
+	[cwWnd setTitle:[NSString stringWithUTF8String:title]];
+}

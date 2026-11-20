@@ -503,3 +503,28 @@ void Win32App::destroyWindow()
 		m_hInstance=NULL;								// Set hInstance To NULL
 	}
 }
+
+bool Win32App::setFullscreen(bool enabled)
+{
+	if (!m_hWnd || enabled == m_bFullscreen)
+		return m_hWnd != nullptr;
+	if (enabled)
+	{
+		GetWindowRect(m_hWnd, &m_windowRECT);
+		MONITORINFO monitor{sizeof(MONITORINFO)};
+		GetMonitorInfo(MonitorFromWindow(m_hWnd, MONITOR_DEFAULTTONEAREST), &monitor);
+		SetWindowLongPtr(m_hWnd, GWL_STYLE, WS_POPUP | WS_VISIBLE);
+		SetWindowPos(m_hWnd, HWND_TOP, monitor.rcMonitor.left, monitor.rcMonitor.top,
+					 monitor.rcMonitor.right - monitor.rcMonitor.left,
+					 monitor.rcMonitor.bottom - monitor.rcMonitor.top, SWP_FRAMECHANGED);
+	}
+	else
+	{
+		SetWindowLongPtr(m_hWnd, GWL_STYLE, WS_OVERLAPPEDWINDOW | WS_VISIBLE);
+		SetWindowPos(m_hWnd, nullptr, m_windowRECT.left, m_windowRECT.top,
+					 m_windowRECT.right - m_windowRECT.left, m_windowRECT.bottom - m_windowRECT.top,
+					 SWP_FRAMECHANGED | SWP_NOZORDER);
+	}
+	m_bFullscreen = enabled;
+	return true;
+}

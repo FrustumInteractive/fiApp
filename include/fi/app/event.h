@@ -72,12 +72,12 @@ public:
 	const unsigned char *data_ubyte();
 	
 protected:
-	eEventType m_type;
+	eEventType m_type = EVENT_NONE;
 
 	unsigned char m_byteData[16]{};
 
 	std::string m_sourceName;
-	unsigned int m_sourceID;
+	unsigned int m_sourceID = 0;
 };
 
 class EventListener

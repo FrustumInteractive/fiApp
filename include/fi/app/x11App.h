@@ -29,6 +29,7 @@ public:
 					unsigned int mask ) override;
 
 	void destroyWindow() override;
+	bool setFullscreen(bool enabled) override;
 
 	void mainloop() override;
 
