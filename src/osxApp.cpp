@@ -171,7 +171,8 @@ void OSXApp::mainloop()
 	bool bRightBtnDown = false;
 #if !FI_GFX_METAL
 	using Clock = std::chrono::steady_clock;
-	auto swapWindowStart = Clock::now();
+	auto previousSwap = Clock::now();
+	auto swapWindowStart = previousSwap;
 	double swapWindowSeconds = 0.0;
 	double swapBlockSeconds = 0.0;
 	double maxFrameSeconds = 0.0;
@@ -292,13 +293,7 @@ void OSXApp::mainloop()
 			if (!sDrawInProgress)
 			{
 				sDrawInProgress = true;
-#if !FI_GFX_METAL
-			if (m_bVsyncEnabled)
-			{
-				CWWaitForDisplayRefresh();
-			}
-			auto frameBegin = Clock::now();
-#endif
+			// The double-buffered context paces swaps via its swap interval.
 			gfxAPIDraw();		// our draw call
 #if !FI_GFX_METAL
 			auto swapBegin = Clock::now();
@@ -306,7 +301,8 @@ void OSXApp::mainloop()
 			CWSwapBuffers();
 #if !FI_GFX_METAL
 			auto swapEnd = Clock::now();
-			const double frameSeconds = std::chrono::duration<double>(swapEnd - frameBegin).count();
+			const double frameSeconds = std::chrono::duration<double>(swapEnd - previousSwap).count();
+			previousSwap = swapEnd;
 			if (frameSeconds > maxFrameSeconds)
 			{
 				maxFrameSeconds = frameSeconds;

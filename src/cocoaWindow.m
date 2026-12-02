@@ -766,6 +766,7 @@ void CWOpenWindowC(int x0,int y0,int wid,int hei,int useDoubleBuffer, float *sca
 		NSOpenGLPFADepthSize, 24,
 		NSOpenGLPFAColorSize, 24,
 		NSOpenGLPFAAlphaSize, 8,
+		NSOpenGLPFADoubleBuffer,
 		NSOpenGLPFAAccelerated,
 		0
 	};
@@ -1098,7 +1099,11 @@ void CWSetVSyncC(int enabled)
 	CWConfigureDisplayLink(enabled);
 
 	GLint readback = -1;
-	[[cwView openGLContext] getValues:&readback forParameter:NSOpenGLContextParameterSwapInterval];
+	NSOpenGLContext *context = [cwView openGLContext];
+	[context getValues:&readback forParameter:NSOpenGLContextParameterSwapInterval];
+	GLint doubleBuffered = 0;
+	[[cwView pixelFormat] getValues:&doubleBuffered forAttribute:NSOpenGLPFADoubleBuffer
+		forVirtualScreen:[context currentVirtualScreen]];
 
 	double hz = 0.0;
 	if (cwWnd)
@@ -1116,7 +1121,8 @@ void CWSetVSyncC(int enabled)
 		}
 	}
 
-	printf("OpenGL vsync set request=%d readback=%d display_refresh=%.3fHz\n", enabled ? 1 : 0, (int)readback, hz);
+	printf("OpenGL vsync set request=%d readback=%d double_buffer=%d display_refresh=%.3fHz\n",
+		enabled ? 1 : 0, (int)readback, (int)doubleBuffered, hz);
 #endif
 }
 
