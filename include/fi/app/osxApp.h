@@ -12,6 +12,7 @@ public:
 
 	// App overrides
 	void createWindow(const char *title, int x, int y, int width, int height, bool fullscreen) override;
+	void setInitialWindowSizeInPixels(bool enabled) { m_initialWindowSizeInPixels = enabled; }
 	void destroyWindow() override;
 	bool setFullscreen(bool enabled) override;
 	void warpMouseCursorPosition(unsigned x, unsigned y) override;
@@ -23,6 +24,7 @@ protected:
 	void swapBuffers();
 
 	int	*m_attributes;
+	bool m_initialWindowSizeInPixels = false;
 };
 
 #endif /*_OSXAPP_H*/

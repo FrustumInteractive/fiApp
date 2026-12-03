@@ -19,7 +19,7 @@
 
 #include "fi/app/cocoaWrapper.h"
 
-extern "C" void CWOpenWindowC(int x0,int y0,int wid,int hei,int useDoubleBuffer, float *scaleFactor);
+extern "C" void CWOpenWindowC(int x0,int y0,int wid,int hei,int useDoubleBuffer, float *scaleFactor, bool sizeInPixels);
 extern "C" void CWGetWindowSizeC(int *wid,int *hei);
 extern "C" int CWConsumeResizeEventC(int *wid,int *hei);
 extern "C" void CWGetScreenSizeC(int *w, int *h);
@@ -50,9 +50,9 @@ extern "C" void CWSetVSyncC(int enabled);
 
 
 
-void CWOpenWindow(int x0, int y0, int width, int height, int useDoubleBuffer, float *scaleFactor)
+void CWOpenWindow(int x0, int y0, int width, int height, int useDoubleBuffer, float *scaleFactor, bool sizeInPixels)
 {
-	CWOpenWindowC(x0,y0,width,height,useDoubleBuffer, scaleFactor);
+	CWOpenWindowC(x0,y0,width,height,useDoubleBuffer, scaleFactor, sizeInPixels);
 }
 
 void CWGetWindowSize(int &width,int &height)

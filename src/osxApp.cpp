@@ -16,23 +16,6 @@ static int sLastAppliedResizeW = -1;
 static int sLastAppliedResizeH = -1;
 static bool sDrawInProgress = false;
 
-static bool OSXGetLatestWindowSize(int &winW, int &winH)
-{
-	bool sawResize = false;
-	winW = 0;
-	winH = 0;
-	while (CWConsumeResizeEvent(&winW, &winH))
-	{
-		sawResize = true;
-	}
-	if (!sawResize)
-	{
-		// Fallback: poll in case notification/coalescing misses a tick.
-		CWGetWindowSize(winW, winH);
-	}
-	return sawResize;
-}
-
 static bool OSXApplyResizeIfNeeded(OSXApp *app, bool onlyIfChanged)
 {
 	if (app == nullptr)
@@ -40,18 +23,10 @@ static bool OSXApplyResizeIfNeeded(OSXApp *app, bool onlyIfChanged)
 		return false;
 	}
 
-	int winW = 0;
-	int winH = 0;
-	OSXGetLatestWindowSize(winW, winH);
-
-#if FI_GFX_METAL
-	const int drawW = winW;
-	const int drawH = winH;
-#else
-	const float sf = app->scaleFactor();
-	const int drawW = (int)(winW * sf);
-	const int drawH = (int)(winH * sf);
-#endif
+	int drawW = 0;
+	int drawH = 0;
+	CWConsumeResizeEvent(&drawW, &drawH);
+	CWGetWindowSize(drawW, drawH);
 
 	if (drawW <= 0 || drawH <= 0)
 	{
@@ -124,7 +99,7 @@ void OSXApp::createWindow(const char *title, int x, int y, int width, int height
 		printf("Executable Path: %s\n", path.c_str());
 	}
 
-	CWOpenWindow(x, y, width, height, 0, &m_scaleFactor);
+	CWOpenWindow(x, y, width, height, 0, &m_scaleFactor, m_initialWindowSizeInPixels);
 	sLiveResizeApp = this;
 	sLastAppliedResizeW = -1;
 	sLastAppliedResizeH = -1;
@@ -133,15 +108,9 @@ void OSXApp::createWindow(const char *title, int x, int y, int width, int height
 	CWSetVSync(m_bVsyncEnabled);
 	FI::LOG("OSXApp OpenGL vsync:", m_bVsyncEnabled ? "enabled" : "disabled");
 #endif
-#if FI_GFX_METAL
-    // For Metal/Vulkan, treat m_width/m_height as drawable pixel size.
-    // CWGetWindowSizeC returns drawable pixel size.
-    CWGetWindowSize(m_width, m_height);
-#else
-	cout << "content scale factor: " << m_scaleFactor << endl;
-	m_width = width*m_scaleFactor; // set render surface to be right backing size irrespective of 'DPI'
-	m_height = height*m_scaleFactor; // application->event coordinate normalization uses scale factor
-#endif
+	CWGetWindowSize(m_width, m_height);
+	if (m_initialWindowSizeInPixels)
+		FI::LOG("Initial drawable size:", m_width, "x", m_height);
 
 	CWSetTitleC(title);
 	if (fullscreen)

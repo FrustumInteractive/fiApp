@@ -10,7 +10,7 @@ typedef void (*CWLiveResizeDrawCallback)(void);
 // This needs to be included from Objective-C code for mouse-event enums.
 // C++ specific declaration must be enclosed by #ifdef __cplucplus and #endif
 
-void     CWOpenWindow(int x0, int y0, int width, int height, int useDoubleBuffer, float *scaleFactor = nullptr);
+void     CWOpenWindow(int x0, int y0, int width, int height, int useDoubleBuffer, float *scaleFactor = nullptr, bool sizeInPixels = false);
 void     CWGetWindowSize(int &width, int &height);
 int      CWConsumeResizeEvent(int *width, int *height);
 void     CWGetScreenSize(int &width, int &height);

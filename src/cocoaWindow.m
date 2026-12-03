@@ -714,7 +714,7 @@ void CWTestApplicationPath(void)
  *
  ********************************************/
 
-void CWOpenWindowC(int x0,int y0,int wid,int hei,int useDoubleBuffer, float *scaleFactor)
+void CWOpenWindowC(int x0,int y0,int wid,int hei,int useDoubleBuffer, float *scaleFactor, bool sizeInPixels)
 {
 #ifndef ARC
  	NSAutoreleasePool *pool=[[NSAutoreleasePool alloc] init];
@@ -743,9 +743,15 @@ void CWOpenWindowC(int x0,int y0,int wid,int hei,int useDoubleBuffer, float *sca
 		backing:NSBackingStoreBuffered 
 		defer:NO];
 
+	if (sizeInPixels)
+	{
+		contRect.size = [cwWnd convertRectFromBacking:NSMakeRect(0, 0, wid, hei)].size;
+		[cwWnd setContentSize:contRect.size];
+	}
+	contRect.origin = NSZeroPoint;
+
 #if FI_GFX_METAL
 	cwView = [CWView alloc];
-	contRect = NSMakeRect(0,0,wid,hei);
 	[cwView initWithFrame:contRect];
 
 	[cwView setWantsLayer:YES];
@@ -756,7 +762,7 @@ void CWOpenWindowC(int x0,int y0,int wid,int hei,int useDoubleBuffer, float *sca
 	if (scaleFactor) *scaleFactor = (float)s;
 
 	cwMetalLayer.contentsScale = s;
-	cwMetalLayer.drawableSize = CGSizeMake(wid * s, hei * s);
+	cwMetalLayer.drawableSize = CGSizeMake(contRect.size.width * s, contRect.size.height * s);
 #else
 	NSOpenGLPixelFormat *format;
 	NSOpenGLPixelFormatAttribute formatAttrib[]=
@@ -774,9 +780,10 @@ void CWOpenWindowC(int x0,int y0,int wid,int hei,int useDoubleBuffer, float *sca
 	[format initWithAttributes: formatAttrib];
 	
 	cwView=[CWView alloc];
-	contRect=NSMakeRect(0,0,wid,hei);
 	[cwView	initWithFrame:contRect];
 	[cwView setPixelFormat:format];
+	if (sizeInPixels)
+		[cwView setWantsBestResolutionOpenGLSurface:YES];
 	[[cwView openGLContext] makeCurrentContext];
 
 	if(scaleFactor) {
@@ -830,7 +837,7 @@ void CWGetWindowSizeC(int *wid,int *hei)
 	*hei = (int)ds.height;
 #else
 	NSRect rect;
-	rect=[cwView bounds];
+	rect=[cwView convertRectToBacking:[cwView bounds]];
 	*wid=rect.size.width;
 	*hei=rect.size.height;
 #endif
