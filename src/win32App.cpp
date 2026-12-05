@@ -121,14 +121,20 @@ void Win32App::mainloop()
 				DispatchMessage(&m_msg);
 			}
 		}
-		else
+		else if (m_bRenderOnRefresh || (m_bRenderRequested && !IsIconic(m_hWnd)))
 		{
+			m_bRenderRequested = false;
 			gfxAPIDraw();
 			// OpenGL owns an HGLRC and presents through GDI. Vulkan presents its
 			// swapchain in gfxAPIDraw(), so it must not call SwapBuffers here.
 			if (m_hRC)
 				SwapBuffers(m_hDC);
-			Sleep(16);
+			if (m_bRenderOnRefresh)
+				Sleep(16);
+		}
+		else
+		{
+			WaitMessage();
 		}
 	}
 }
@@ -335,7 +341,9 @@ LRESULT Win32App::WndProc(
 				case SC_SCREENSAVE:	
 				// Monitor Trying To Enter Powersave?
 				case SC_MONITORPOWER:
-				return 0;	// Prevent From Happening
+					if (m_bRenderOnRefresh)
+						return 0;
+					break;
 			}
 			break;			// Exit
 		}
@@ -345,6 +353,17 @@ LRESULT Win32App::WndProc(
 			PostQuitMessage(0);// Send A Quit Message
 			return 0;		// Jump Back
 		}
+
+		case WM_PAINT:
+			if (!m_bRenderOnRefresh)
+			{
+				PAINTSTRUCT paint;
+				BeginPaint(m_hWnd, &paint);
+				EndPaint(m_hWnd, &paint);
+				requestRender();
+				return 0;
+			}
+			break;
 
 		case WM_KEYDOWN:		// Is A Key Being Held Down?
 		{
@@ -372,7 +391,12 @@ LRESULT Win32App::WndProc(
 		case WM_SIZE:		// Resize The Direct3D Window
 		{
  			// LoWord=Width, HiWord=Height
-			resize(LOWORD(lParam), HIWORD(lParam));
+			if (m_bRenderOnRefresh || wParam != SIZE_MINIMIZED)
+			{
+				resize(LOWORD(lParam), HIWORD(lParam));
+				if (!m_bRenderOnRefresh)
+					requestRender();
+			}
 			return 0;			// Jump Back
 		}
 		

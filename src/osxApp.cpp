@@ -105,7 +105,7 @@ void OSXApp::createWindow(const char *title, int x, int y, int width, int height
 	sLastAppliedResizeH = -1;
 	CWSetLiveResizeDrawCallback(OSXLiveResizeDrawCallback);
 #if !FI_GFX_METAL
-	CWSetVSync(m_bVsyncEnabled);
+	CWSetVSync(m_bVsyncEnabled, m_bRenderOnRefresh);
 	FI::LOG("OSXApp OpenGL vsync:", m_bVsyncEnabled ? "enabled" : "disabled");
 #endif
 	CWGetWindowSize(m_width, m_height);
@@ -157,7 +157,11 @@ void OSXApp::mainloop()
 		CWPollDevice();		// handle events
 
 		// Keep resize sync in lockstep with Cocoa even when no drawRect callback fires.
-		OSXApplyResizeIfNeeded(this, true);
+		const bool exposed = CWConsumeRedrawEvent();
+		if (OSXApplyResizeIfNeeded(this, true) || exposed)
+		{
+			requestRender();
+		}
 		
 		int lb, mb, rb, mx, my;
 		float mdx = 0.0f;
@@ -259,9 +263,10 @@ void OSXApp::mainloop()
 			setEvent(e);
 		}
 
-			if (!sDrawInProgress)
+			if (!m_bQuit && !sDrawInProgress && (m_bRenderOnRefresh || m_bRenderRequested))
 			{
 				sDrawInProgress = true;
+				m_bRenderRequested = false;
 			// The double-buffered context paces swaps via its swap interval.
 			gfxAPIDraw();		// our draw call
 #if !FI_GFX_METAL
@@ -309,7 +314,10 @@ void OSXApp::mainloop()
 #endif
 				sDrawInProgress = false;
 			}
-			//CWSleep(17);
+			if (!m_bQuit && !m_bRenderOnRefresh && !m_bRenderRequested)
+			{
+				CWWaitForEvents();
+			}
 		}
 }
 

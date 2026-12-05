@@ -24,6 +24,8 @@ extern "C" void CWGetWindowSizeC(int *wid,int *hei);
 extern "C" int CWConsumeResizeEventC(int *wid,int *hei);
 extern "C" void CWGetScreenSizeC(int *w, int *h);
 extern "C" void CWPollDeviceC(void);
+extern "C" void CWWaitForEventsC(void);
+extern "C" bool CWConsumeRedrawEventC(void);
 extern "C" void CWSetLiveResizeDrawCallbackC(CWLiveResizeDrawCallback cb);
 extern "C" void CWSleepC(int ms);
 extern "C" int CWPassedTimeC(void);
@@ -38,7 +40,7 @@ extern "C" void CWChangeToProgramDirC(void);
 extern "C" int CWCheckQuitMessageC(void);
 extern "C" void CWWarpMouseCursorPositionC(unsigned x, unsigned y);
 extern "C" void CWWarpMouseCursorPositionInWindowC(unsigned x, unsigned y);
-extern "C" void CWSetVSyncC(int enabled);
+extern "C" void CWSetVSyncC(int enabled, int monitorDisplayRefresh);
 
 #if FI_GFX_METAL
 	extern "C" void* CWGetMetalLayerC(void);
@@ -73,6 +75,16 @@ void CWGetScreenSize(int &w, int &h)
 void CWPollDevice(void)
 {
 	CWPollDeviceC();
+}
+
+void CWWaitForEvents()
+{
+	CWWaitForEventsC();
+}
+
+bool CWConsumeRedrawEvent()
+{
+	return CWConsumeRedrawEventC();
 }
 
 void CWSetLiveResizeDrawCallback(CWLiveResizeDrawCallback cb)
@@ -151,5 +163,10 @@ void CWWarpMouseCursorPositionInWindow(unsigned x, unsigned y)
 
 void CWSetVSync(bool enabled)
 {
-	CWSetVSyncC(enabled ? 1 : 0);
+	CWSetVSync(enabled, true);
+}
+
+void CWSetVSync(bool enabled, bool monitorDisplayRefresh)
+{
+	CWSetVSyncC(enabled, monitorDisplayRefresh);
 }

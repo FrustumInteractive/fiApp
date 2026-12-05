@@ -15,6 +15,8 @@ void     CWGetWindowSize(int &width, int &height);
 int      CWConsumeResizeEvent(int *width, int *height);
 void     CWGetScreenSize(int &width, int &height);
 void     CWPollDevice(void);
+void     CWWaitForEvents();
+bool     CWConsumeRedrawEvent();
 void     CWSetLiveResizeDrawCallback(CWLiveResizeDrawCallback cb);
 void     CWSleep(int ms);
 int      CWPassedTime(void);
@@ -29,6 +31,7 @@ int      CWCheckQuitMessage(void);
 void     CWWarpMouseCursorPosition(unsigned x, unsigned y);
 void     CWWarpMouseCursorPositionInWindow(unsigned x, unsigned y);
 void     CWSetVSync(bool enabled);
+void     CWSetVSync(bool enabled, bool monitorDisplayRefresh);
 
 #if FI_GFX_METAL
 void*    CWGetMetalLayer();

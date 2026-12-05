@@ -156,6 +156,8 @@ static int nMosBufUsed=0;
 static struct CWMouseEventLog mosBuffer[NKEYBUF];
 
 static bool gResizePending = false;
+static bool gRedrawPending = false;
+static bool gWaitingForEvents = false;
 static int gResizeWidth = 0;
 static int gResizeHeight = 0;
 static int gLastObservedWidth = 0;
@@ -318,6 +320,17 @@ static CWView *cwView=nil;
 	if(cwWnd != nil && [cwWnd inLiveResize] && gLiveResizeDrawCallback != 0)
 	{
 		gLiveResizeDrawCallback();
+	}
+	else if (!gRedrawPending)
+	{
+		gRedrawPending = true;
+		if (gWaitingForEvents)
+		{
+			// A run-loop repaint can arrive while AppKit is waiting for an input event.
+			[NSApp postEvent:[NSEvent otherEventWithType:NSEventTypeApplicationDefined
+				location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:0
+				context:nil subtype:0 data1:0 data2:0] atStart:NO];
+		}
 	}
 }
 
@@ -493,12 +506,10 @@ static CWView *cwView=nil;
 {
   [self mouseMoved:theEvent];
 }
-/*
 - (void) rightMouseDragged:(NSEvent *)theEvent
 {
   [self mouseMoved:theEvent];
 }
-*/
 - (void) otherMouseDragged:(NSEvent *)theEvent
 {
   [self mouseMoved:theEvent];
@@ -1000,6 +1011,28 @@ void CWPollDeviceC(void)
 #endif
 }
 
+void CWWaitForEventsC(void)
+{
+	if (nMosBufUsed || nKeyBufUsed || gResizePending || gRedrawPending || gQuitFlag)
+	{
+		return;
+	}
+	gWaitingForEvents = true;
+	@autoreleasepool
+	{
+		[NSApp nextEventMatchingMask:NSEventMaskAny untilDate:[NSDate distantFuture]
+			inMode:NSDefaultRunLoopMode dequeue:NO];
+	}
+	gWaitingForEvents = false;
+}
+
+bool CWConsumeRedrawEventC(void)
+{
+	const bool pending = gRedrawPending;
+	gRedrawPending = false;
+	return pending;
+}
+
 void CWSleepC(int ms)
 {
 	if(ms>0)
@@ -1095,7 +1128,7 @@ void CWWaitForDisplayRefreshC(void)
 #endif
 }
 
-void CWSetVSyncC(int enabled)
+void CWSetVSyncC(int enabled, int monitorDisplayRefresh)
 {
 #if FI_GFX_METAL
 	cwMetalLayer.displaySyncEnabled = enabled != 0;
@@ -1103,7 +1136,7 @@ void CWSetVSyncC(int enabled)
 	[[cwView openGLContext] makeCurrentContext];
 	GLint swapInterval = enabled ? 1 : 0;
 	[[cwView openGLContext] setValues:&swapInterval forParameter:NSOpenGLContextParameterSwapInterval];
-	CWConfigureDisplayLink(enabled);
+	CWConfigureDisplayLink(enabled && monitorDisplayRefresh);
 
 	GLint readback = -1;
 	NSOpenGLContext *context = [cwView openGLContext];

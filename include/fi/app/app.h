@@ -25,6 +25,7 @@ public:
 	virtual ~Application(){}
 	
 	void quit() {m_bQuit=true;}
+	// Schedule a frame from the desktop UI thread, including in on-demand mode.
 	void requestRender() {m_bRenderRequested = true;}
 
 	// getters

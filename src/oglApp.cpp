@@ -398,9 +398,9 @@ void OGLApp::gfxAPIInit()
 void OGLApp::gfxAPIDraw()
 {
 	if (!m_bGfxAPIInitialized) return;
+	m_bRenderRequested = false;
 	drawScene();
 	glFlush();
-	m_bRenderRequested = false;
 }
 
 void OGLApp::gfxAPIDeinit()

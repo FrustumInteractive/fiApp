@@ -325,6 +325,13 @@ void X11App::mainloop()
 	bool hasLastMousePosition = false;
 	float lastMouseX = 0.0f;
 	float lastMouseY = 0.0f;
+	Atom wmProtocols = None, wmDeleteWindow = None;
+	if (!m_bRenderOnRefresh)
+	{
+		wmProtocols = XInternAtom(m_display, "WM_PROTOCOLS", False);
+		wmDeleteWindow = XInternAtom(m_display, "WM_DELETE_WINDOW", False);
+		XSetWMProtocols(m_display, m_window, &wmDeleteWindow, 1);
+	}
 
 	while (!m_bQuit)
 	{
@@ -335,13 +342,14 @@ void X11App::mainloop()
 			if (width > 0 && height > 0 && (width != m_width || height != m_height))
 			{
 				resize(width, height);
+				requestRender();
 			}
 		}
 
 		if (XCheckWindowEvent(m_display, m_window, KeyPressMask | KeyReleaseMask, &m_xEvent))
 		{
 			XEvent nextEvent;
-			if (XCheckWindowEvent(m_display, m_window, KeyPressMask | KeyReleaseMask, &nextEvent))
+			if (m_bRenderOnRefresh && XCheckWindowEvent(m_display, m_window, KeyPressMask | KeyReleaseMask, &nextEvent))
 			{
 				if (m_xEvent.xkey.serial == nextEvent.xkey.serial)
 				{
@@ -351,7 +359,7 @@ void X11App::mainloop()
 			}
 			auto ks = XkbKeycodeToKeysym(m_display, m_xEvent.xkey.keycode, 0, 0);
 			FI::Event e;
-			eKeyCode kc;
+			eKeyCode kc = KEY_NULL;
 
 			switch (m_xEvent.type)
 			{
@@ -481,10 +489,46 @@ void X11App::mainloop()
 		}
 
 
-		m_usecondsSinceLastDisplay += m_timeToNextInputUpdate*1000.0f;
-		if (m_usecondsSinceLastDisplay > m_timeToNextDisplayUpdate*1000.0f)
+		if (!m_bRenderOnRefresh)
 		{
-			XSync(m_display, true); //discard event queue (needed to make mouse response immediate)
+			// Drain notifications outside the existing input masks before waiting on Xlib's queue.
+			const auto isOtherEvent = [](Display *, XEvent *event, XPointer window) -> Bool
+			{
+				if (event->xany.window != *reinterpret_cast<Window *>(window))
+					return True;
+				switch (event->type)
+				{
+					case ConfigureNotify:
+					case KeyPress:
+					case KeyRelease:
+					case ButtonPress:
+					case ButtonRelease:
+					case MotionNotify:
+						return False;
+					default:
+						return True;
+				}
+			};
+			while (XCheckIfEvent(m_display, &m_xEvent, isOtherEvent, reinterpret_cast<XPointer>(&m_window)))
+			{
+				if (m_xEvent.type == Expose && m_xEvent.xexpose.window == m_window)
+					requestRender();
+				if (m_xEvent.type == ClientMessage && m_xEvent.xclient.window == m_window &&
+					m_xEvent.xclient.message_type == wmProtocols && m_xEvent.xclient.format == 32 &&
+					static_cast<Atom>(m_xEvent.xclient.data.l[0]) == wmDeleteWindow)
+					quit();
+			}
+		}
+		else
+		{
+			m_usecondsSinceLastDisplay += m_timeToNextInputUpdate * 1000.0f;
+		}
+		if (!m_bQuit && (m_bRenderOnRefresh ? m_usecondsSinceLastDisplay > m_timeToNextDisplayUpdate * 1000.0f
+										   : m_bRenderRequested))
+		{
+			if (m_bRenderOnRefresh)
+				XSync(m_display, true); // Keep continuous mode's existing input pacing.
+			m_bRenderRequested = false;
 			gfxAPIDraw();
 			// Vulkan presents its swapchain from gfxAPIDraw(). All other native
 			// Linux builds retain the original GLX presentation path.
@@ -493,7 +537,10 @@ void X11App::mainloop()
 #endif
 			m_usecondsSinceLastDisplay = 0;
 		}
-		usleep(m_timeToNextInputUpdate*1000.0f);
+		if (m_bRenderOnRefresh)
+			usleep(m_timeToNextInputUpdate * 1000.0f);
+		else if (!m_bQuit && !m_bRenderRequested)
+			XPeekEvent(m_display, &m_xEvent);
 	}
 }
 
