@@ -1,3 +1,4 @@
+#include <string.h>
 /*
 * cocoaGLWindow.m
 *
@@ -148,6 +149,24 @@ static int cwKeyIsDown[KEY_NUM_KEYCODE]={0};
 #define NKEYBUF 256
 static int nKeyBufUsed=0;
 static int keyBuffer[NKEYBUF];
+
+// Capture the transition at enqueue time. AppKit can deliver down and up in a single poll.
+static void CWQueueKey(eKeyCode key, bool pressed)
+{
+	if (key == KEY_NULL)
+		return;
+	if (key != KEY_WHEELUP && key != KEY_WHEELDOWN)
+		cwKeyIsDown[key] = pressed;
+	if (nKeyBufUsed < NKEYBUF)
+		keyBuffer[nKeyBufUsed++] = pressed ? (int)key : -(int)key;
+}
+
+static void CWUpdateModifier(eKeyCode key, bool pressed)
+{
+	if (cwKeyIsDown[key] != pressed)
+		CWQueueKey(key, pressed);
+}
+
 
 static int nCharBufUsed=0;
 static int charBuffer[NKEYBUF];
@@ -342,67 +361,11 @@ static CWView *cwView=nil;
 
 - (void) flagsChanged: (NSEvent *)theEvent
 {
-	//printf("flagschanged\n");
-	unsigned int flags;
-	flags=[theEvent modifierFlags];
-
-	if(flags&NSEventModifierFlagCapsLock) // Caps
-	{
-		if(cwKeyIsDown[KEY_CAPSLOCK]==0 && nKeyBufUsed<NKEYBUF)
-		{
-			keyBuffer[nKeyBufUsed++]=KEY_CAPSLOCK;
-		}
-		cwKeyIsDown[KEY_CAPSLOCK]=1;
-	}
-	else
-	{
-		cwKeyIsDown[KEY_CAPSLOCK]=0;
-	}
-
-	if(flags&NSEventModifierFlagShift)
-	{
-		if(cwKeyIsDown[KEY_SHIFT]==0 && nKeyBufUsed<NKEYBUF)
-		{
-			keyBuffer[nKeyBufUsed++]=KEY_SHIFT;
-		}
-		cwKeyIsDown[KEY_SHIFT]=1;
-	}
-	else
-	{
-		cwKeyIsDown[KEY_SHIFT]=0;
-	}
-
-	if(flags&NSEventModifierFlagControl)
-	{
-		if(cwKeyIsDown[KEY_CTRL]==0 && nKeyBufUsed<NKEYBUF)
-		{
-			keyBuffer[nKeyBufUsed++]=KEY_CTRL;
-		}
-		cwKeyIsDown[KEY_CTRL]=1;
-	}
-	else
-	{
-		cwKeyIsDown[KEY_CTRL]=0;
-	}
-
-	if((flags&NSEventModifierFlagOption) || (flags&NSEventModifierFlagCommand))
-	{
-		if(cwKeyIsDown[KEY_ALT]==0 && nKeyBufUsed<NKEYBUF)
-		{
-			keyBuffer[nKeyBufUsed++]=KEY_ALT;
-		}
-		cwKeyIsDown[KEY_ALT]=1;
-	}
-	else
-	{
-		cwKeyIsDown[KEY_ALT]=0;
-	}
-
-	// Other possible key masks
-	// NSNumericPadKeyMask
-	// NSHelpKeyMask
-	// NSFunctionKeyMask
-	// NSDeviceIndependentModifierFlagsMask
+	const NSEventModifierFlags flags = [theEvent modifierFlags];
+	CWUpdateModifier(KEY_CAPSLOCK, (flags & NSEventModifierFlagCapsLock) != 0);
+	CWUpdateModifier(KEY_SHIFT, (flags & NSEventModifierFlagShift) != 0);
+	CWUpdateModifier(KEY_CTRL, (flags & NSEventModifierFlagControl) != 0);
+	CWUpdateModifier(KEY_ALT, (flags & (NSEventModifierFlagOption | NSEventModifierFlagCommand)) != 0);
 }
 
 - (void) keyDown:(NSEvent *)theEvent
@@ -423,54 +386,16 @@ static CWView *cwView=nil;
 		}
 	}
 
-	chrsNoMod=[theEvent charactersIgnoringModifiers];
-	if([chrsNoMod length]>0)
-	{
-		int unicode;
-		eKeyCode kc;
-		unicode=[chrsNoMod characterAtIndex:0];
-		kc=CWMacUnicodeToKeyCode(unicode);
-
-		if(kc!=0)
-		{
-			cwKeyIsDown[kc]=1;
-
-			if(nKeyBufUsed<NKEYBUF)
-			{
-				keyBuffer[nKeyBufUsed++]=kc;
-			}
-		}
-	}
+	chrsNoMod = [theEvent charactersIgnoringModifiers];
+	if ([chrsNoMod length] > 0)
+		CWQueueKey(CWMacUnicodeToKeyCode([chrsNoMod characterAtIndex:0]), true);
 }
 
 - (void) keyUp:(NSEvent *)theEvent
 {
-	NSString *chrs,*chrsNoMod;
-	chrs=[theEvent characters];
-	if([chrs length]>0)
-	{
-		int unicode;
-		unicode=[chrs characterAtIndex:0];
-	}
-
-	chrsNoMod=[theEvent charactersIgnoringModifiers];
-	if([chrsNoMod length]>0)
-	{
-		int unicode;
-		eKeyCode kc;
-		unicode=[chrsNoMod characterAtIndex:0];
-		kc=CWMacUnicodeToKeyCode(unicode);
-
-		if(kc!=0)
-		{
-			cwKeyIsDown[kc]=0;
-
-			if(nKeyBufUsed<NKEYBUF)
-			{
-				keyBuffer[nKeyBufUsed++]=kc;
-			}
-		}
-	}
+	NSString *characters = [theEvent charactersIgnoringModifiers];
+	if ([characters length] > 0)
+		CWQueueKey(CWMacUnicodeToKeyCode([characters characterAtIndex:0]), false);
 }
 
 - (void) mouseMoved:(NSEvent *)theEvent
@@ -534,6 +459,11 @@ static CWView *cwView=nil;
 		mosBuffer[nMosBufUsed].rb=mouseRb;
 		nMosBufUsed++;
 	}
+}
+
+- (BOOL) acceptsFirstMouse:(NSEvent *)event
+{
+	return YES;
 }
 
 - (void) mouseUp:(NSEvent *)theEvent
@@ -646,11 +576,11 @@ static CWView *cwView=nil;
 	CGFloat dy = [theEvent scrollingDeltaY];
 	if (dy > 0.0)
 	{
-		if (nKeyBufUsed < NKEYBUF) keyBuffer[nKeyBufUsed++] = KEY_WHEELUP;
+		CWQueueKey(KEY_WHEELUP, true);
 	}
 	else if (dy < 0.0)
 	{
-		if (nKeyBufUsed < NKEYBUF) keyBuffer[nKeyBufUsed++] = KEY_WHEELDOWN;
+		CWQueueKey(KEY_WHEELDOWN, true);
 	}
 }
 
@@ -725,6 +655,18 @@ void CWTestApplicationPath(void)
  *
  ********************************************/
 
+void CWFocusWindowC(void)
+{
+	if (!cwWnd || !cwView)
+		return;
+	if (![NSApp isActive])
+		[NSApp activateIgnoringOtherApps:YES];
+	if (![cwWnd isKeyWindow])
+		[cwWnd makeKeyAndOrderFront:nil];
+	if ([cwWnd firstResponder] != cwView)
+		[cwWnd makeFirstResponder:cwView];
+}
+
 void CWOpenWindowC(int x0,int y0,int wid,int hei,int useDoubleBuffer, float *scaleFactor, bool sizeInPixels)
 {
 #ifndef ARC
@@ -733,6 +675,8 @@ void CWOpenWindowC(int x0,int y0,int wid,int hei,int useDoubleBuffer, float *sca
 
 	NSArray *tl;
 	NSApplication *application = [NSApplication sharedApplication];
+	// A command-line launch otherwise starts with an accessory or prohibited activation policy.
+	[application setActivationPolicy:NSApplicationActivationPolicyRegular];
 
 	CWMacDelegate *delegate	= [[CWMacDelegate alloc] init];
 	[application setDelegate: delegate];
@@ -808,12 +752,8 @@ void CWOpenWindowC(int x0,int y0,int wid,int hei,int useDoubleBuffer, float *sca
 #endif
 	
 	[cwWnd setContentView:cwView];
-	[cwWnd makeFirstResponder:cwView];
-
-	[cwWnd makeKeyAndOrderFront:nil];
+	CWFocusWindowC();
 	[cwWnd makeMainWindow];
-
-	[application activateIgnoringOtherApps:YES];
 
 	CWAddMenu();
 
@@ -1011,7 +951,7 @@ void CWPollDeviceC(void)
 #endif
 }
 
-void CWWaitForEventsC(void)
+void CWWaitForEventsC(int timeoutMs)
 {
 	if (nMosBufUsed || nKeyBufUsed || gResizePending || gRedrawPending || gQuitFlag)
 	{
@@ -1020,7 +960,9 @@ void CWWaitForEventsC(void)
 	gWaitingForEvents = true;
 	@autoreleasepool
 	{
-		[NSApp nextEventMatchingMask:NSEventMaskAny untilDate:[NSDate distantFuture]
+		NSDate *deadline = timeoutMs < 0 ? [NSDate distantFuture] :
+			[NSDate dateWithTimeIntervalSinceNow:timeoutMs / 1000.0];
+		[NSApp nextEventMatchingMask:NSEventMaskAny untilDate:deadline
 			inMode:NSDefaultRunLoopMode dequeue:NO];
 	}
 	gWaitingForEvents = false;
@@ -1166,21 +1108,17 @@ void CWSetVSyncC(int enabled, int monitorDisplayRefresh)
 #endif
 }
 
-eKeyCode CWInkeyC(void)
+eKeyCode CWInkeyC(bool *pressed)
 {
-	if (nKeyBufUsed>0)
-	{
-		int i;
-		eKeyCode kc;
-		kc=keyBuffer[0];
-		nKeyBufUsed--;
-		for (i=0; i<nKeyBufUsed; i++)
-		{
-			keyBuffer[i]=keyBuffer[i+1];
-		}
-		return kc;
-	}
-	return 0;
+	if (nKeyBufUsed == 0)
+		return KEY_NULL;
+
+	const int entry = keyBuffer[0];
+	--nKeyBufUsed;
+	memmove(keyBuffer, keyBuffer + 1, nKeyBufUsed * sizeof(keyBuffer[0]));
+	if (pressed)
+		*pressed = entry > 0;
+	return (eKeyCode)(entry > 0 ? entry : -entry);
 }
 
 char CWInkeyCharC(void)

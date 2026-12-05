@@ -24,7 +24,8 @@ extern "C" void CWGetWindowSizeC(int *wid,int *hei);
 extern "C" int CWConsumeResizeEventC(int *wid,int *hei);
 extern "C" void CWGetScreenSizeC(int *w, int *h);
 extern "C" void CWPollDeviceC(void);
-extern "C" void CWWaitForEventsC(void);
+extern "C" void CWWaitForEventsC(int timeoutMs);
+extern "C" void CWFocusWindowC(void);
 extern "C" bool CWConsumeRedrawEventC(void);
 extern "C" void CWSetLiveResizeDrawCallbackC(CWLiveResizeDrawCallback cb);
 extern "C" void CWSleepC(int ms);
@@ -33,7 +34,7 @@ extern "C" void CWMouseC(int *lb,int *mb,int *rb,int *mx,int *my);
 extern "C" int CWGetMouseEventC(int *lb,int *mb,int *rb,int *mx,int *my,float *dx,float *dy);
 extern "C" void CWSwapBufferC(void);
 extern "C" void CWWaitForDisplayRefreshC(void);
-extern "C" eKeyCode CWInkeyC(void);
+extern "C" eKeyCode CWInkeyC(bool *pressed);
 extern "C" char CWInkeyCharC(void);
 extern "C" int CWKeyStateC(eKeyCode kc);
 extern "C" void CWChangeToProgramDirC(void);
@@ -77,9 +78,14 @@ void CWPollDevice(void)
 	CWPollDeviceC();
 }
 
-void CWWaitForEvents()
+void CWWaitForEvents(int timeoutMs)
 {
-	CWWaitForEventsC();
+	CWWaitForEventsC(timeoutMs);
+}
+
+void CWFocusWindow()
+{
+	CWFocusWindowC();
 }
 
 bool CWConsumeRedrawEvent()
@@ -128,7 +134,12 @@ void CWWaitForDisplayRefresh(void)
 
 eKeyCode CWInkey(void)
 {
-	return CWInkeyC();
+	return CWInkeyC(nullptr);
+}
+
+eKeyCode CWInkey(bool &pressed)
+{
+	return CWInkeyC(&pressed);
 }
 
 char CWInkeyChar(void)

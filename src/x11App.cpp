@@ -6,6 +6,7 @@
 *		Copyright Frustum Interactive Inc. - All rights reserved.
 */
 
+#include <poll.h>
 #include <stdlib.h>
 #include <unistd.h>
 #include <string.h>
@@ -540,7 +541,17 @@ void X11App::mainloop()
 		if (m_bRenderOnRefresh)
 			usleep(m_timeToNextInputUpdate * 1000.0f);
 		else if (!m_bQuit && !m_bRenderRequested)
-			XPeekEvent(m_display, &m_xEvent);
+		{
+			const int timeout = renderWaitMilliseconds();
+			if (timeout < 0)
+				XPeekEvent(m_display, &m_xEvent);
+			else if (!XPending(m_display))
+			{
+				pollfd eventSource{ConnectionNumber(m_display), POLLIN, 0};
+				poll(&eventSource, 1, timeout);
+			}
+			dispatchRenderDeadline();
+		}
 	}
 }
 

@@ -240,7 +240,8 @@ void OSXApp::mainloop()
 				break;
 		}
 
-		if (eKeyCode kc = CWInkey())
+		bool pressed = false;
+		while (eKeyCode kc = CWInkey(pressed))
 		{
 			if (kc == KEY_WHEELUP || kc == KEY_WHEELDOWN)
 			{
@@ -250,7 +251,7 @@ void OSXApp::mainloop()
 			}
 			else
 			{
-				if (CWGetKeyState(kc) == 1)
+				if (pressed)
 				{
 					e.setType(FI::EVENT_KEY_PRESS);
 				}
@@ -316,7 +317,8 @@ void OSXApp::mainloop()
 			}
 			if (!m_bQuit && !m_bRenderOnRefresh && !m_bRenderRequested)
 			{
-				CWWaitForEvents();
+				CWWaitForEvents(renderWaitMilliseconds());
+				dispatchRenderDeadline();
 			}
 		}
 }

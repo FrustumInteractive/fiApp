@@ -17,6 +17,8 @@
 
 #include <string>
 #include <vector>
+#include <chrono>
+#include <optional>
 
 class Application : public FI::EventListener
 {
@@ -27,6 +29,9 @@ public:
 	void quit() {m_bQuit=true;}
 	// Schedule a frame from the desktop UI thread, including in on-demand mode.
 	void requestRender() {m_bRenderRequested = true;}
+	using RenderClock = std::chrono::steady_clock;
+	void requestRenderAt(RenderClock::time_point deadline) {m_renderDeadline = deadline;}
+	void cancelRenderDeadline() {m_renderDeadline.reset();}
 
 	// getters
 	std::string executiblePath(){return m_executiblePath;}
@@ -74,6 +79,9 @@ public:
 	virtual void gfxAPIDeinit() {}
 
 protected:
+	int renderWaitMilliseconds() const;
+	void dispatchRenderDeadline();
+	std::optional<RenderClock::time_point> m_renderDeadline;
 
 	int
 		m_width = 1,

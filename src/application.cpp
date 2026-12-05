@@ -52,6 +52,26 @@ std::vector<std::string> Application::filesInDirectory(std::string dirPath, std:
 	return FI::filesInDirectory(dirPath, ext);
 }
 
+int Application::renderWaitMilliseconds() const
+{
+	if (!m_renderDeadline)
+		return -1;
+	const auto delay = *m_renderDeadline - RenderClock::now();
+	if (delay <= RenderClock::duration::zero())
+		return 0;
+	const auto ms = std::chrono::ceil<std::chrono::milliseconds>(delay).count();
+	return static_cast<int>(ms < 60000 ? ms : 60000);
+}
+
+void Application::dispatchRenderDeadline()
+{
+	if (m_renderDeadline && RenderClock::now() >= *m_renderDeadline)
+	{
+		cancelRenderDeadline();
+		requestRender();
+	}
+}
+
 void Application::setEvent(FI::Event e)
 {
 	switch (e.type())

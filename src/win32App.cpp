@@ -134,7 +134,12 @@ void Win32App::mainloop()
 		}
 		else
 		{
-			WaitMessage();
+			const int timeout = renderWaitMilliseconds();
+			if (timeout < 0)
+				WaitMessage();
+			else
+				MsgWaitForMultipleObjectsEx(0, nullptr, timeout, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+			dispatchRenderDeadline();
 		}
 	}
 }

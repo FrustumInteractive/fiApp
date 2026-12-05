@@ -11,11 +11,12 @@ typedef void (*CWLiveResizeDrawCallback)(void);
 // C++ specific declaration must be enclosed by #ifdef __cplucplus and #endif
 
 void     CWOpenWindow(int x0, int y0, int width, int height, int useDoubleBuffer, float *scaleFactor = nullptr, bool sizeInPixels = false);
+void     CWFocusWindow();
 void     CWGetWindowSize(int &width, int &height);
 int      CWConsumeResizeEvent(int *width, int *height);
 void     CWGetScreenSize(int &width, int &height);
 void     CWPollDevice(void);
-void     CWWaitForEvents();
+void     CWWaitForEvents(int timeoutMs = -1);
 bool     CWConsumeRedrawEvent();
 void     CWSetLiveResizeDrawCallback(CWLiveResizeDrawCallback cb);
 void     CWSleep(int ms);
@@ -25,6 +26,7 @@ int      CWGetMouseEvent(int *lb,int *mb,int *rb,int *mx,int *my,float *dx = nul
 void     CWSwapBuffers(void);
 void     CWWaitForDisplayRefresh(void);
 eKeyCode CWInkey(void);
+eKeyCode CWInkey(bool &pressed);
 char     CWInkeyChar(void);
 int      CWGetKeyState(eKeyCode);
 int      CWCheckQuitMessage(void);
