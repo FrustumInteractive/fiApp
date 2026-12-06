@@ -166,13 +166,15 @@ void OSXApp::mainloop()
 		int lb, mb, rb, mx, my;
 		float mdx = 0.0f;
 		float mdy = 0.0f;
-		int mevent = CWGetMouseEvent(&lb, &mb, &rb, &mx, &my, &mdx, &mdy);
+		bool control = false;
+		int mevent = CWGetMouseEvent(&lb, &mb, &rb, &mx, &my, &mdx, &mdy, &control);
 		FI::Event e;
 		
 		switch(mevent) 
 		{
 			case MOUSEEVENT_LBUTTONDOWN:
 				e.setType(FI::EVENT_MOUSE_LEFT_CLICK);
+				e.setControlDown(control);
 				e.setData((float)mx, (float)my);
 				setEvent(e);
 				bLeftBtnDown = true;

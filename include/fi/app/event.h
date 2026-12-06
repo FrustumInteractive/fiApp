@@ -60,6 +60,8 @@ public:
 
 	void setSourceName( std::string name );
 	void setSourceID( unsigned int id );
+	void setControlDown(bool down) { m_pointerControl = down ? 1 : 2; }
+	bool controlDown(bool fallback = false) const { return m_pointerControl ? m_pointerControl == 1 : fallback; }
 
 	std::string sourceName();
 
@@ -78,6 +80,7 @@ protected:
 
 	std::string m_sourceName;
 	unsigned int m_sourceID = 0;
+	unsigned char m_pointerControl = 0;
 };
 
 class EventListener

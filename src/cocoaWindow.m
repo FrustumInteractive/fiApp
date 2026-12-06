@@ -141,6 +141,7 @@ struct CWMouseEventLog
 	int lb,mb,rb;
 	int mx,my;
 	float dx,dy;
+	bool control;
 };
 
 
@@ -173,6 +174,7 @@ static int charBuffer[NKEYBUF];
 
 static int nMosBufUsed=0;
 static struct CWMouseEventLog mosBuffer[NKEYBUF];
+static bool gControlClickAsLeft = false;
 
 static bool gResizePending = false;
 static bool gRedrawPending = false;
@@ -232,6 +234,40 @@ static CWWindow *cwWnd=nil;
 static CWView *cwView=nil;
 
 @implementation CWWindow
+
+- (void)sendEvent:(NSEvent *)event
+{
+	const NSEventType type = [event type];
+	const bool down = type == NSEventTypeLeftMouseDown || type == NSEventTypeRightMouseDown;
+	const bool up = type == NSEventTypeLeftMouseUp || type == NSEventTypeRightMouseUp;
+	const bool drag = type == NSEventTypeLeftMouseDragged || type == NSEventTypeRightMouseDragged;
+	if (down && ([event modifierFlags] & NSEventModifierFlagControl) && cwView && [self contentView] == cwView)
+	{
+		// Route Ctrl-clicks inside the content area before AppKit treats them as context clicks.
+		const NSPoint point = [cwView convertPoint:[event locationInWindow] fromView:nil];
+		if (NSPointInRect(point, [cwView bounds]))
+		{
+			gControlClickAsLeft = true;
+			[self makeFirstResponder:cwView];
+			[cwView mouseDown:event];
+			return;
+		}
+	}
+	if (gControlClickAsLeft && (up || drag) && cwView && [self contentView] == cwView)
+	{
+		if (up)
+		{
+			gControlClickAsLeft = false;
+			[cwView mouseUp:event];
+		}
+		else
+		{
+			[cwView mouseDragged:event];
+		}
+		return;
+	}
+	[super sendEvent:event];
+}
 
 - (void)performClose:(id)sender
 {
@@ -450,6 +486,7 @@ static CWView *cwView=nil;
 		rect=[self frame];
 
 		mosBuffer[nMosBufUsed].eventType=MOUSEEVENT_LBUTTONDOWN;
+		mosBuffer[nMosBufUsed].control = ([theEvent modifierFlags] & NSEventModifierFlagControl) != 0;
 		mosBuffer[nMosBufUsed].mx=(int)[theEvent locationInWindow].x;
 		mosBuffer[nMosBufUsed].my=rect.size.height-1-(int)[theEvent locationInWindow].y;
 		mosBuffer[nMosBufUsed].dx=0.0f;
@@ -845,11 +882,13 @@ void CWMouseC(int *lb,int *mb,int *rb,int *mx,int *my)
 	*my=rect.size.height-1-loc.y;
 }
 
-int CWGetMouseEventC(int *lb,int *mb,int *rb,int *mx,int *my,float *dx,float *dy)
+int CWGetMouseEventC(int *lb,int *mb,int *rb,int *mx,int *my,float *dx,float *dy,bool *control)
 {
 	if(0<nMosBufUsed)
 	{
 		const int eventType=mosBuffer[0].eventType;
+		if (control)
+			*control = eventType == MOUSEEVENT_LBUTTONDOWN && mosBuffer[0].control;
 		*lb=mosBuffer[0].lb;
 		*mb=mosBuffer[0].mb;
 		*rb=mosBuffer[0].rb;

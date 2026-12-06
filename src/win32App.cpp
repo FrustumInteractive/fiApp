@@ -409,6 +409,7 @@ LRESULT Win32App::WndProc(
 			SetCapture(m_hWnd);
 			{
 				FI::Event e; e.setType(FI::EVENT_MOUSE_LEFT_CLICK);
+				e.setControlDown((wParam & MK_CONTROL) != 0);
 				e.setData((float)GET_X_LPARAM(lParam), (float)GET_Y_LPARAM(lParam)); setEvent(e);
 			}
 			return 0;

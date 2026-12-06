@@ -22,7 +22,8 @@ void     CWSetLiveResizeDrawCallback(CWLiveResizeDrawCallback cb);
 void     CWSleep(int ms);
 int      CWPassedTime(void);
 void     CWGetMouseState(int *lb,int *mb,int *rb,int *mx,int *my);
-int      CWGetMouseEvent(int *lb,int *mb,int *rb,int *mx,int *my,float *dx = nullptr,float *dy = nullptr);
+int      CWGetMouseEvent(int *lb,int *mb,int *rb,int *mx,int *my,float *dx = nullptr,float *dy = nullptr,
+                         bool *control = nullptr);
 void     CWSwapBuffers(void);
 void     CWWaitForDisplayRefresh(void);
 eKeyCode CWInkey(void);

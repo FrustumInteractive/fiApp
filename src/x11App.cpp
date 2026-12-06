@@ -418,6 +418,7 @@ void X11App::mainloop()
 					{
 						case Button1:
 							e.setType(FI::EVENT_MOUSE_LEFT_CLICK);
+							e.setControlDown((m_xEvent.xbutton.state & ControlMask) != 0);
 							e.setData(lastMouseX, lastMouseY);
 							break;
 						case Button3:
