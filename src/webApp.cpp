@@ -174,6 +174,12 @@ void WebApp::destroyWindow()
 
 void WebApp::mainloop()
 {
+	// A render check can finish in gfxAPIInit, before the loop is registered.
+	if (m_bQuit)
+	{
+		emscripten_cancel_main_loop();
+		return;
+	}
 	syncDrawableSize();
 
 	SDL_Event ev;
