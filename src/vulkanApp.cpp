@@ -365,7 +365,12 @@ void VulkanApp::createDeviceAndQueues()
 	devExt.push_back("VK_KHR_portability_subset");
 #endif
 
+	VkPhysicalDeviceFeatures available{}, enabled{};
+	vkGetPhysicalDeviceFeatures(m_phys, &available);
+	enabled.textureCompressionBC = available.textureCompressionBC;
+	m_bcCompression = enabled.textureCompressionBC;
 	VkDeviceCreateInfo dci{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO};
+	dci.pEnabledFeatures = &enabled;
 	dci.queueCreateInfoCount = (uint32_t)qcis.size();
 	dci.pQueueCreateInfos = qcis.data();
 	dci.enabledExtensionCount = (uint32_t)devExt.size();

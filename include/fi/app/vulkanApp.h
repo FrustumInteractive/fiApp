@@ -108,6 +108,7 @@ public:
 	};
 
 	VkInstance vkInstance() const { return m_instance; }
+	bool vkBCCompressionEnabled() const { return m_bcCompression; }
 	VkPhysicalDevice vkPhysicalDevice() const { return m_phys; }
 	VkDevice vkDevice() const { return m_device; }
 	VkSurfaceKHR vkSurface() const { return m_surface; }	   // VK_NULL_HANDLE if not presenting
@@ -214,6 +215,7 @@ private:
 	// Core Vulkan objects
 	VkInstance m_instance = VK_NULL_HANDLE;
 	VkSurfaceKHR m_surface = VK_NULL_HANDLE;
+	bool m_bcCompression = false;
 	VkPhysicalDevice m_phys = VK_NULL_HANDLE;
 	VkDevice m_device = VK_NULL_HANDLE;
 
